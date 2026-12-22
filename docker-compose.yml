@@ -1,0 +1,30 @@
+services:
+  web:
+    image: react-fastapi-container
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    depends_on:
+      redis:
+        condition: service_healthy
+    # Use list syntax so unset optional variables stay omitted rather than
+    # becoming empty strings that fail Click option validation on startup.
+    environment:
+      - DATABASE_URL=${DATABASE_URL:-sqlite:///./database.db}
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
+      - UVICORN_WORKERS=${UVICORN_WORKERS:-1}
+      - UVICORN_LIMIT_CONCURRENCY
+      - UVICORN_FORWARDED_ALLOW_IPS
+    ports:
+      - "127.0.0.1:${HOST_PORT:-8080}:8080"
+
+  redis:
+    image: docker.io/redis:7.4-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"

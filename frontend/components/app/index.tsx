@@ -5,42 +5,62 @@ import fastapiLogo from "@/assets/fastapi.svg";
 import reactLogo from "@/assets/react.svg";
 import { CounterCard } from "@/components/counters/counter-card";
 import { HoneycombColorPicker } from "@/components/counters/honeycomb-color-picker";
+import { Button } from "@/components/ui/button";
 import {
+  COUNTERS_COLLECTION_HREF,
   countersQueryKey,
+  countersQueryPrefix,
   createCounter,
   deleteCounter,
   getCounters,
   incrementCounter,
 } from "@/services/counters";
+import type { Link } from "@/services/hateoas";
 
 function App() {
   const queryClient = useQueryClient();
   const [newColor, setNewColor] = useState("#22c55e");
+  const [pageHref, setPageHref] = useState(COUNTERS_COLLECTION_HREF);
   const countersQuery = useQuery({
-    queryKey: countersQueryKey,
-    queryFn: getCounters,
+    queryKey: countersQueryKey(pageHref),
+    queryFn: () => getCounters(pageHref),
   });
   const createMutation = useMutation({
-    mutationFn: createCounter,
+    mutationFn: ({ link, color }: { link: Link; color: string }) =>
+      createCounter(link, color),
     onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: countersQueryKey }),
+      queryClient.invalidateQueries({ queryKey: countersQueryPrefix }),
   });
   const incrementMutation = useMutation({
-    mutationFn: incrementCounter,
+    mutationFn: (link: Link) => incrementCounter(link),
     onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: countersQueryKey }),
+      queryClient.invalidateQueries({ queryKey: countersQueryPrefix }),
   });
   const deleteMutation = useMutation({
-    mutationFn: deleteCounter,
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: countersQueryKey }),
+    mutationFn: (link: Link) => deleteCounter(link),
+    onSuccess: () => {
+      const page = countersQuery.data;
+      // Removing the only visible row on a later page would make the current
+      // page out of range (422), so follow the server's previous relation.
+      if (page && page.items.length === 1 && page.links.previous) {
+        setPageHref(page.links.previous.href);
+      }
+      return queryClient.invalidateQueries({ queryKey: countersQueryPrefix });
+    },
   });
 
+  const createLink = countersQuery.data?.links.create;
+  const previousLink = countersQuery.data?.links.previous;
+  const nextLink = countersQuery.data?.links.next;
+
   function addCounter(color: string) {
+    if (!createLink) {
+      return;
+    }
     // A color click is the creation action; retaining it as the controlled
     // value gives the picker visible feedback after a successful or failed add.
     setNewColor(color);
-    createMutation.mutate(color);
+    createMutation.mutate({ link: createLink, color });
   }
 
   return (
@@ -85,20 +105,22 @@ function App() {
           </p>
         </div>
 
-        <section className="mx-auto mt-10 max-w-xl rounded-lg bg-card p-6 shadow-lg">
-          <div className="min-w-0 w-full">
-            <HoneycombColorPicker
-              value={newColor}
-              disabled={createMutation.isPending}
-              onSelect={addCounter}
-            />
-          </div>
-          {createMutation.isError && (
-            <p role="alert" className="mt-3 text-sm text-destructive">
-              {createMutation.error.message}
-            </p>
-          )}
-        </section>
+        {createLink && (
+          <section className="mx-auto mt-10 max-w-xl rounded-lg bg-card p-6 shadow-lg">
+            <div className="min-w-0 w-full">
+              <HoneycombColorPicker
+                value={newColor}
+                disabled={createMutation.isPending}
+                onSelect={addCounter}
+              />
+            </div>
+            {createMutation.isError && (
+              <p role="alert" className="mt-3 text-sm text-destructive">
+                {createMutation.error.message}
+              </p>
+            )}
+          </section>
+        )}
 
         <section className="mt-8" aria-label="Counters">
           {countersQuery.isPending ? (
@@ -110,22 +132,51 @@ function App() {
               Counters are unavailable.
             </p>
           ) : (
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {countersQuery.data.map((counter) => (
-                <CounterCard
-                  key={counter.id}
-                  counter={counter}
-                  disabled={
-                    // A single pending mutation blocks duplicate actions across
-                    // cards, preventing stale request ordering from overwriting
-                    // the list after a delete or increment.
-                    incrementMutation.isPending || deleteMutation.isPending
-                  }
-                  onIncrement={() => incrementMutation.mutate(counter.id)}
-                  onDelete={() => deleteMutation.mutate(counter.id)}
-                />
-              ))}
-            </div>
+            <>
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {countersQuery.data.items.map((counter) => (
+                  <CounterCard
+                    key={counter.id}
+                    counter={counter}
+                    disabled={
+                      // A single pending mutation blocks duplicate actions across
+                      // cards, preventing stale request ordering from overwriting
+                      // the list after a delete or increment.
+                      incrementMutation.isPending || deleteMutation.isPending
+                    }
+                    onIncrement={(link) => incrementMutation.mutate(link)}
+                    onDelete={(link) => deleteMutation.mutate(link)}
+                  />
+                ))}
+              </div>
+              {(previousLink || nextLink) && (
+                <nav
+                  aria-label="Counter pagination"
+                  className="mt-8 flex items-center justify-center gap-4"
+                >
+                  {previousLink && (
+                    <Button
+                      variant="outline"
+                      onClick={() => setPageHref(previousLink.href)}
+                    >
+                      Previous
+                    </Button>
+                  )}
+                  <span className="text-sm text-muted-foreground">
+                    Page {countersQuery.data.page} of{" "}
+                    {countersQuery.data.totalPages}
+                  </span>
+                  {nextLink && (
+                    <Button
+                      variant="outline"
+                      onClick={() => setPageHref(nextLink.href)}
+                    >
+                      Next
+                    </Button>
+                  )}
+                </nav>
+              )}
+            </>
           )}
           {incrementMutation.isError && (
             <p role="alert" className="mt-4 text-center text-destructive">

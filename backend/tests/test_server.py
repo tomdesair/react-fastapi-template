@@ -21,4 +21,4 @@ class TestServer(MigratedDatabaseTest):
             )
         ) as client:
             assert client.get("/").text == "<h1>React app</h1>"
-            assert client.get("/api/counters").status_code == 200
+            assert client.get("/api/v1/counters").status_code == 200

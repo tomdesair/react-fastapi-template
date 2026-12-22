@@ -5,7 +5,7 @@ import pytest
 from backend.logging import HealthCheckAccessFilter
 
 
-@pytest.mark.parametrize("path", ["/api/health/alive", "/api/health/ready"])
+@pytest.mark.parametrize("path", ["/api/v1/health/alive", "/api/v1/health/ready"])
 @pytest.mark.parametrize("query", ["", "?probe=liveness"])
 def test_successful_health_checks_are_not_logged(path: str, query: str) -> None:
     record = logging.LogRecord(
@@ -24,9 +24,9 @@ def test_successful_health_checks_are_not_logged(path: str, query: str) -> None:
 @pytest.mark.parametrize(
     ("method", "path", "status"),
     [
-        ("POST", "/api/health/ready", 200),
-        ("GET", "/api/counters", 200),
-        ("GET", "/api/health/ready", 503),
+        ("POST", "/api/v1/health/ready", 200),
+        ("GET", "/api/v1/counters", 200),
+        ("GET", "/api/v1/health/ready", 503),
     ],
 )
 def test_other_access_records_are_logged(method: str, path: str, status: int) -> None:

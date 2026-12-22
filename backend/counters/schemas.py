@@ -1,5 +1,10 @@
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from backend.counters.models import Counter
+from backend.hateoas import HttpMethod, Link
+
+COUNTERS_COLLECTION_PATH = "/api/v1/counters"
+
 
 class CounterCreate(BaseModel):
     color: str = Field(pattern=r"^#[0-9a-fA-F]{6}$")
@@ -25,3 +30,21 @@ class CounterRead(BaseModel):
     id: int
     color: str
     value: int
+    links: dict[str, Link]
+
+
+def serialize_counter(counter: Counter) -> CounterRead:
+    item_href = f"{COUNTERS_COLLECTION_PATH}/{counter.id}"
+    # Emit same-origin relative relations for every action currently valid on
+    # this counter so clients follow server links instead of building URLs.
+    return CounterRead(
+        id=counter.id,
+        color=counter.color,
+        value=counter.value,
+        links={
+            "self": Link(href=item_href, method=HttpMethod.GET),
+            "collection": Link(href=COUNTERS_COLLECTION_PATH, method=HttpMethod.GET),
+            "increment": Link(href=f"{item_href}/increment", method=HttpMethod.POST),
+            "delete": Link(href=item_href, method=HttpMethod.DELETE),
+        },
+    )

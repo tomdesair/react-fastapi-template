@@ -18,13 +18,21 @@ FROM docker.io/python:3.15-alpine AS backend-builder
 
 COPY --from=uv /usr/local/bin/uv /usr/local/bin/uvx /usr/local/bin/
 
-ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy
+ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PROJECT_ENVIRONMENT=/venv
 
 WORKDIR /app
 
+# Sync third-party dependencies before copying application source so code edits
+# reuse the cached dependency layer while keeping the installed CLI in /venv.
 RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=uv.lock,target=uv.lock \
     --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
+    uv sync --locked --no-dev --no-install-project
+
+COPY README.md pyproject.toml uv.lock ./
+COPY backend/ ./backend
+
+RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-dev
 
 FROM docker.io/python:3.15-alpine AS runtime
@@ -37,7 +45,7 @@ RUN apk add --no-cache bash \
     && adduser -D -H -u 10001 app \
     && chown app:app /app
 
-COPY --from=backend-builder /app/.venv /venv
+COPY --from=backend-builder /venv /venv
 
 COPY --from=frontend-builder /app/frontend/dist ./frontend/dist
 
@@ -49,8 +57,8 @@ ENV PATH="/venv/bin:$PATH"
 
 USER app
 
-EXPOSE 8000
+EXPOSE 8080
 
 CMD ["bash", "/app/start.sh"]
 
-HEALTHCHECK --interval=5s --timeout=3s CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health/ready', timeout=3)"]
+HEALTHCHECK --interval=5s --timeout=3s CMD ["react-fastapi-app", "healthcheck"]

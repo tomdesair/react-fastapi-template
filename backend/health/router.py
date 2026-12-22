@@ -1,3 +1,4 @@
+from enum import StrEnum
 from typing import cast
 
 from fastapi import APIRouter, HTTPException, Request, status
@@ -6,12 +7,18 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from backend.database import Database
 
-router = APIRouter(prefix="/api/health", tags=["health"])
+
+class HealthStatus(StrEnum):
+    ALIVE = "alive"
+    READY = "ready"
+
+
+router = APIRouter(prefix="/api/v1/health", tags=["health"])
 
 
 @router.get("/alive")
 def alive() -> dict[str, str]:
-    return {"status": "alive"}
+    return {"status": HealthStatus.ALIVE}
 
 
 @router.get("/ready")
@@ -29,4 +36,4 @@ def ready(request: Request) -> dict[str, str]:
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Database is unavailable",
         ) from None
-    return {"status": "ready"}
+    return {"status": HealthStatus.READY}

@@ -1,10 +1,21 @@
+import {
+  type Link,
+  type Links,
+  type Page,
+  validateLink,
+} from "@/services/hateoas";
+
 export interface Counter {
   id: number;
   color: string;
   value: number;
+  links: Links;
 }
 
-export const countersQueryKey = ["counters"] as const;
+export const COUNTERS_COLLECTION_HREF = "/api/v1/counters";
+export const countersQueryPrefix = ["counters"] as const;
+export const countersQueryKey = (href: string) =>
+  [...countersQueryPrefix, href] as const;
 
 async function readError(response: Response, fallback: string): Promise<Error> {
   try {
@@ -31,19 +42,26 @@ async function readError(response: Response, fallback: string): Promise<Error> {
   return new Error(fallback);
 }
 
-export async function getCounters(): Promise<Counter[]> {
-  const response = await fetch("/api/counters");
+export async function getCounters(
+  href: string = COUNTERS_COLLECTION_HREF,
+): Promise<Page<Counter>> {
+  const target = validateLink({ href, method: "GET" }, ["GET"]);
+  const response = await fetch(target.href);
   // fetch only rejects transport failures; explicit status handling makes
   // FastAPI validation and readiness errors reject through TanStack Query.
   if (!response.ok) {
     throw await readError(response, "Failed to fetch counters.");
   }
-  return (await response.json()) as Counter[];
+  return (await response.json()) as Page<Counter>;
 }
 
-export async function createCounter(color: string): Promise<Counter> {
-  const response = await fetch("/api/counters", {
-    method: "POST",
+export async function createCounter(
+  link: Link,
+  color: string,
+): Promise<Counter> {
+  const target = validateLink(link, ["POST"]);
+  const response = await fetch(target.href, {
+    method: target.method,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ color }),
   });
@@ -55,9 +73,10 @@ export async function createCounter(color: string): Promise<Counter> {
   return (await response.json()) as Counter;
 }
 
-export async function incrementCounter(id: number): Promise<Counter> {
-  const response = await fetch(`/api/counters/${id}/increment`, {
-    method: "POST",
+export async function incrementCounter(link: Link): Promise<Counter> {
+  const target = validateLink(link, ["POST"]);
+  const response = await fetch(target.href, {
+    method: target.method,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ amount: 1 }),
   });
@@ -69,8 +88,9 @@ export async function incrementCounter(id: number): Promise<Counter> {
   return (await response.json()) as Counter;
 }
 
-export async function deleteCounter(id: number): Promise<void> {
-  const response = await fetch(`/api/counters/${id}`, { method: "DELETE" });
+export async function deleteCounter(link: Link): Promise<void> {
+  const target = validateLink(link, ["DELETE"]);
+  const response = await fetch(target.href, { method: target.method });
   // A failed delete can leave the card present, so surface the failure rather
   // than optimistically removing persisted data from the cache.
   if (!response.ok) {

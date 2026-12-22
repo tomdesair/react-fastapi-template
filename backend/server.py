@@ -49,5 +49,8 @@ def create_app(
     return app
 
 
-frontend_dist = Path(__file__).resolve().parents[1] / "frontend" / "dist"
-app = create_app(frontend_dir=frontend_dist if frontend_dist.is_dir() else None)
+def create_production_app() -> FastAPI:
+    # Build the production app lazily inside a factory so every Uvicorn worker
+    # gets a fresh lifespan and connection pool without import-time side effects.
+    frontend_dist = Path(__file__).resolve().parents[1] / "frontend" / "dist"
+    return create_app(frontend_dir=frontend_dist if frontend_dist.is_dir() else None)

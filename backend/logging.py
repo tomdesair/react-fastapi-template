@@ -2,8 +2,8 @@ import logging
 from typing import Final
 
 HEALTH_CHECK_PATHS: Final = {
-    "/api/health/alive",
-    "/api/health/ready",
+    "/api/v1/health/alive",
+    "/api/v1/health/ready",
 }
 
 

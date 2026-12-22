@@ -1,3 +1,7 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
 [project]
 name = "react-fastapi-app"
 version = "0.1.0"
@@ -6,11 +10,18 @@ readme = "README.md"
 requires-python = ">=3.15"
 dependencies = [
     "alembic>=1.20.1",
+    "click>=8.5.1",
     "fastapi>=0.165.0",
     "pydantic-settings>=2.16.3",
     "sqlalchemy>=2.1.9",
     "uvicorn>=0.54.0",
 ]
+
+[project.scripts]
+react-fastapi-app = "backend.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["backend"]
 
 [dependency-groups]
 dev = [
