@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException, Request, status
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
+from backend.config import API_V1_PREFIX
 from backend.database import Database
 
 
@@ -13,7 +14,11 @@ class HealthStatus(StrEnum):
     READY = "ready"
 
 
-router = APIRouter(prefix="/api/v1/health", tags=["health"])
+HEALTH_PREFIX = f"{API_V1_PREFIX}/health"
+HEALTH_ALIVE_PATH = f"{HEALTH_PREFIX}/alive"
+HEALTH_READY_PATH = f"{HEALTH_PREFIX}/ready"
+
+router = APIRouter(prefix=HEALTH_PREFIX, tags=["health"])
 
 
 @router.get("/alive")

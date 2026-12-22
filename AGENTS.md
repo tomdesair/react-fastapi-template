@@ -120,11 +120,12 @@ This project is one full-stack application deployed as one FastAPI/Uvicorn
 container:
 
 - `backend/` contains the FastAPI application and Python package:
-  - `backend/config.py` owns typed Pydantic Settings definitions, defaults,
-    environment-variable loading, and optional `.env` loading.
-  - `backend/database.py` owns the SQLAlchemy engine, session, declarative
-    base, and connection lifecycle. It must not initialize feature schemas or
-    seed feature data.
+  - `backend/config.py` owns `API_V1_PREFIX` plus typed Pydantic Settings
+    definitions, defaults, environment-variable loading, and optional `.env`
+    loading.
+  - `backend/database.py` owns the SQLAlchemy engine, session,
+    `DatabaseSession` dependency alias, declarative base, and connection
+    lifecycle. It must not initialize feature schemas or seed feature data.
   - `backend/migrations/` owns Alembic configuration, migration versions, and
     the reusable migration runner. Schema creation and seed data belong in
     migrations, not FastAPI startup or `backend/database.py`.
@@ -137,9 +138,9 @@ container:
   - `backend/counters/` owns counter persistence models, Pydantic request and
     response schemas, and `/api/v1/counters` routes.
   - `backend/health/` owns `/api/v1/health` liveness and readiness routes.
-  - `backend/tests/` contains focused endpoint tests organized around API
-    features. Keep feature-specific tests in this package instead of expanding
-    `backend/server.py`.
+  - `backend/tests/` contains flat pytest modules organized around API features
+    and shared fixtures in `backend/tests/conftest.py`. Keep feature-specific
+    tests in this package instead of expanding `backend/server.py`.
   - `backend/server.py` is the composition root: it configures the FastAPI
     lifecycle, includes routers, and exposes `create_production_app()` for
     Uvicorn's factory mode.
@@ -152,21 +153,26 @@ container:
     not name frontend source directories `api`: Vite's `/api` proxy would
     intercept their transformed module URLs during development.
   - `frontend/components/` contains reusable feature and UI components;
-    shadcn/ui primitives remain under `frontend/components/ui/`. Every
-    component must have its own subdirectory with an `index.tsx`; keep related
-    component-named CSS and support files in that directory. Keep
+    shadcn/ui primitives remain under `frontend/components/ui/`. To make the
+    codebase easier to navigate (avoiding ambiguous `index.tsx` tabs and search
+    hits while keeping each component's files together), every non-`ui/`
+    component lives in its own dedicated subdirectory with explicit PascalCase
+    filenames: `<ComponentName>.tsx`, optional `<ComponentName>.css`, colocated
+    unit test `<ComponentName>.test.tsx`, and any component-specific assets—with
+    no barrel `index.tsx` files (for example,
+    `frontend/components/counters/counter-card/CounterCard.tsx` and
+    `CounterCard.test.tsx`). Exception: shadcn/ui primitives under
+    `frontend/components/ui/` keep the shadcn CLI's native flat layout
+    (`ui/button.tsx`, `ui/input.tsx`) so `pnpm dlx shadcn add` works without
+    manual moves and `@/components/ui/<name>` imports stay valid. Keep
     `frontend/index.css` limited to Tailwind imports, shared theme tokens, and
     truly global base styles.
-  - `frontend/components/app/index.tsx` composes application-level pages and
+  - `frontend/components/app/App.tsx` composes application-level pages and
     server-state queries and mutations. `frontend/main.tsx` provides the
     browser and Query client entry point.
-  - `frontend/tests/` contains Vitest and React Testing Library tests for the
-    application and components. Mirror the component hierarchy under
-    `frontend/tests/components/`: for example, a test for
-    `components/counters/counter-card/index.tsx` belongs in
-    `tests/components/counters/counter-card/index.test.tsx`. Service tests
-    belong under `frontend/tests/services/` and should cover request contracts
-    and error handling.
+  - Component unit tests are colocated inside each component folder as
+    `<ComponentName>.test.tsx`. `frontend/tests/services/` contains Vitest
+    tests for services covering request contracts and error handling.
 - `backend/server.py` routes `/api/*` requests and mounts the compiled frontend
   bundle for every other request.
 - The frontend and backend share an origin in production, so frontend API calls
@@ -246,16 +252,25 @@ container:
 - Keep backend code and tests under `backend/`.
 - Keep React source, assets, shadcn components, frontend tests, and all
   frontend-specific configuration under `frontend/`.
-- Put every React component in a separate component subdirectory with an
-  `index.tsx`; do not add component `.tsx` files directly under `components/`
-  or alongside sibling component files.
-- Keep frontend component test paths aligned with their source paths. Mirror
-  `frontend/components/` beneath `frontend/tests/components/` and name the test
-  for each `index.tsx` component `index.test.tsx`.
-- Do not add component-specific selectors to `frontend/index.css`. Colocate a
-  named CSS file with any component that needs custom styles; components that
-  use only utility classes need no CSS file.
-- Use `@/` imports for frontend modules beneath `frontend/`.
+- Every non-`ui/` React component gets its own dedicated folder containing
+  explicit PascalCase `<ComponentName>.tsx`, optional `<ComponentName>.css`,
+  colocated `<ComponentName>.test.tsx`, and any component-specific assets. Do
+  not use barrel `index.tsx` files, do not add component `.tsx` files directly
+  under `components/`, and do not place sibling components in the same folder.
+  This keeps each component easy to find by name in editors and search results
+  with its logic, styles, tests, and assets together.
+- Exception: shadcn/ui primitives under `frontend/components/ui/` keep the
+  shadcn CLI's native flat layout (`ui/button.tsx`, `ui/input.tsx`) so
+  `pnpm dlx shadcn add` works without manual moves and `@/components/ui/<name>`
+  imports stay valid.
+- Keep service tests under `frontend/tests/services/`.
+- Do not add component-specific selectors to `frontend/index.css`. Colocate
+  `<ComponentName>.css` with any component that needs custom styles; components
+  that use only utility classes need no CSS file.
+- Use `@/` imports for cross-directory frontend modules beneath `frontend/`
+  (explicit PascalCase paths for components such as
+  `@/components/counters/counter-card/CounterCard`, and flat paths such as
+  `@/components/ui/button` for shadcn/ui primitives).
 - Run frontend tools with `pnpm --dir frontend` when invoking pnpm directly
   from the repository root. Prefer the corresponding `just` recipe for the
   public workflow.
@@ -288,6 +303,9 @@ container:
   prose, route paths or JSON field names into constants merely to remove
   strings. Historical migrations must define their own immutable values rather
   than importing live application enums that may change later.
+- After adding a new SQLAlchemy model module, import it in
+  `backend/migrations/env.py` so `Base.metadata` includes its tables during
+  autogeneration.
 - Run `just migrate` after model changes, then create a reviewed revision with
   `uv run alembic revision --autogenerate -m "description"`. Apply it with
   `just migrate` and run `uv run alembic check`.
@@ -430,8 +448,8 @@ Run commands from the repository root:
   by default.
 - `just develop backend` starts FastAPI with reload.
 - `just develop frontend` starts Vite with hot reload.
-- `just test backend` runs the backend pytest suite.
-- `just test frontend` runs the frontend Vitest suite.
+- `just test` runs both backend and frontend test suites (`backend`, `frontend`,
+  or `all`; defaults to `all`).
 - `just format` formats backend Python and frontend source files.
 - `just lint` checks formatting, linting, and TypeScript types without
   modifying files (`backend`, `frontend`, or `all`).

@@ -9,9 +9,10 @@ from urllib.request import urlopen
 import click
 import uvicorn
 
-from backend.health.router import HealthStatus
+from backend.health.router import HEALTH_READY_PATH, HealthStatus
 
 ALLOWED_HEALTHCHECK_SCHEMES = frozenset({"http", "https"})
+DEFAULT_HEALTHCHECK_URL = f"http://127.0.0.1:8080{HEALTH_READY_PATH}"
 
 
 def _validate_forwarded_allow_ips(
@@ -56,7 +57,7 @@ def main() -> None:
 @main.command("healthcheck")
 @click.option(
     "--url",
-    default="http://127.0.0.1:8080/api/v1/health/ready",
+    default=DEFAULT_HEALTHCHECK_URL,
     show_default=True,
     help="Health endpoint to request.",
 )

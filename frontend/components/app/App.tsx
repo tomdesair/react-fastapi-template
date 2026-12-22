@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import "./app.css";
+import "./App.css";
 import fastapiLogo from "@/assets/fastapi.svg";
 import reactLogo from "@/assets/react.svg";
-import { CounterCard } from "@/components/counters/counter-card";
-import { HoneycombColorPicker } from "@/components/counters/honeycomb-color-picker";
+import { CounterCard } from "@/components/counters/counter-card/CounterCard";
+import { HoneycombColorPicker } from "@/components/counters/honeycomb-color-picker/HoneycombColorPicker";
 import { Button } from "@/components/ui/button";
 import {
   COUNTERS_COLLECTION_HREF,

@@ -1,4 +1,4 @@
-import "./honeycomb-color-picker.css";
+import "./HoneycombColorPicker.css";
 
 type ColorOption = {
   name: string;

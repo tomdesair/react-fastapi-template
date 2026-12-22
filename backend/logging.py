@@ -1,9 +1,11 @@
 import logging
 from typing import Final
 
+from backend.health.router import HEALTH_ALIVE_PATH, HEALTH_READY_PATH
+
 HEALTH_CHECK_PATHS: Final = {
-    "/api/v1/health/alive",
-    "/api/v1/health/ready",
+    HEALTH_ALIVE_PATH,
+    HEALTH_READY_PATH,
 }
 
 

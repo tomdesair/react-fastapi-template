@@ -141,14 +141,20 @@ develop target:
 
 alias dev := develop
 
-# Run a project's test suite
-test target:
+# Run the project's test suites
+test target='all':
     #!/usr/bin/env sh
-    if [ "{{ target }}" = "frontend" ]; then
-        pnpm --dir frontend run test
-    elif [ "{{ target }}" = "backend" ]; then
+    set -eu
+    if [ "{{ target }}" = "all" ] || [ "{{ target }}" = "backend" ]; then
         uv run python -m pytest backend/tests
-    else
-        echo "Invalid target: {{ target }}. Use 'frontend' or 'backend'."
-        exit 1
     fi
+    if [ "{{ target }}" = "all" ] || [ "{{ target }}" = "frontend" ]; then
+        pnpm --dir frontend run test
+    fi
+    case "{{ target }}" in
+        all | backend | frontend) ;;
+        *)
+            echo "Invalid target: {{ target }}. Use 'backend', 'frontend' or 'all'." >&2
+            exit 1
+            ;;
+    esac

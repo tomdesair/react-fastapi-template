@@ -1,8 +1,8 @@
 from collections.abc import Iterator
 from dataclasses import dataclass
-from typing import cast
+from typing import Annotated, cast
 
-from fastapi import Request
+from fastapi import Depends, Request
 from sqlalchemy import create_engine
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
@@ -41,3 +41,6 @@ def get_database_session(request: Request) -> Iterator[Session]:
     database = cast(Database, request.app.state.database)
     with database.sessions() as session:
         yield session
+
+
+DatabaseSession = Annotated[Session, Depends(get_database_session)]

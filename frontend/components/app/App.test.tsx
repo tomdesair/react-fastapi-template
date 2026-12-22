@@ -8,7 +8,7 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import App from "@/components/app";
+import App from "@/components/app/App";
 import type { Counter } from "@/services/counters";
 import type { Links, Page } from "@/services/hateoas";
 

@@ -3,18 +3,18 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
+import backend.counters.models  # noqa: F401
 from backend.config import get_settings
-from backend.counters.models import Counter
+from backend.database import Base
 
 config = context.config
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# The model import is required before exposing metadata so autogeneration sees
-# every mapped table without requiring migration files to know application
-# startup order.
-target_metadata = Counter.metadata
+# Import every feature model module above so SQLAlchemy registers its tables
+# on Base.metadata before `alembic revision --autogenerate` inspects schemas.
+target_metadata = Base.metadata
 
 
 def get_database_url() -> str:

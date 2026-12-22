@@ -1,9 +1,6 @@
-from typing import Annotated
-
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, HTTPException, Response, status
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
 
 from backend.counters.models import Counter
 from backend.counters.schemas import (
@@ -13,7 +10,7 @@ from backend.counters.schemas import (
     CounterRead,
     serialize_counter,
 )
-from backend.database import get_database_session
+from backend.database import DatabaseSession
 from backend.hateoas import (
     HttpMethod,
     Link,
@@ -26,7 +23,6 @@ from backend.hateoas import (
 )
 
 router = APIRouter(prefix=COUNTERS_COLLECTION_PATH, tags=["counters"])
-DatabaseSession = Annotated[Session, Depends(get_database_session)]
 
 
 @router.get("", response_model=Page[CounterRead])

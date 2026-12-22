@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 
-import { HoneycombColorPicker } from "@/components/counters/honeycomb-color-picker";
+import { HoneycombColorPicker } from "@/components/counters/honeycomb-color-picker/HoneycombColorPicker";
 
 it("adds the clicked color from the honeycomb grid", () => {
   // Action buttons must emit even for the controlled current value because

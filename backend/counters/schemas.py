@@ -1,9 +1,10 @@
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from backend.config import API_V1_PREFIX
 from backend.counters.models import Counter
 from backend.hateoas import HttpMethod, Link
 
-COUNTERS_COLLECTION_PATH = "/api/v1/counters"
+COUNTERS_COLLECTION_PATH = f"{API_V1_PREFIX}/counters"
 
 
 class CounterCreate(BaseModel):

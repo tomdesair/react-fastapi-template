@@ -115,10 +115,11 @@ cd frontend
 pnpm dlx shadcn@latest add card
 ```
 
-The CLI copies the component source into `components/ui/` and installs any
-dependencies required by that component. Follow the project convention by
-keeping the generated component in its own subdirectory as `index.tsx`, for
-example `components/ui/card/index.tsx`. Component source is part of the
+The CLI copies the component source directly into `components/ui/` in its native
+flat layout (for example, `components/ui/card.tsx`) and installs any
+dependencies required by that component. Keep shadcn/ui primitives flat under
+`components/ui/` so `pnpm dlx shadcn add` works without manual moves and
+`@/components/ui/<name>` imports stay valid. Component source is part of the
 application, so review and customize it just like any other local code.
 
 ## Development
@@ -246,9 +247,10 @@ registry.
 
 ## Testing
 
-Run either suite by target:
+Run both test suites, or select one target:
 
 ```bash
+just test
 just test backend
 just test frontend
 ```
@@ -322,10 +324,11 @@ CONTAINER_ENGINE=podman just start
 │   │   ├── versions/
 │   │   ├── env.py
 │   │   └── runner.py
-│   ├── tests/             # Backend tests grouped by API feature
-│   │   ├── health/
+│   ├── tests/             # Flat backend test modules and shared fixtures
+│   │   ├── conftest.py
 │   │   ├── test_cli.py
-│   │   └── test_counters.py
+│   │   ├── test_counters.py
+│   │   └── test_health.py
 │   ├── __init__.py
 │   ├── cli.py             # Click CLI group (`serve` and `healthcheck`)
 │   ├── config.py          # Typed settings and configuration fallbacks
@@ -336,30 +339,24 @@ CONTAINER_ENGINE=podman just start
 │   ├── assets/
 │   ├── components/        # Feature components and shadcn/ui primitives
 │   │   ├── app/
-│   │   │   ├── app.css
-│   │   │   └── index.tsx
+│   │   │   ├── App.css
+│   │   │   ├── App.test.tsx
+│   │   │   └── App.tsx
 │   │   ├── counters/
 │   │   │   ├── counter-card/
-│   │   │   │   └── index.tsx
+│   │   │   │   ├── CounterCard.test.tsx
+│   │   │   │   └── CounterCard.tsx
 │   │   │   └── honeycomb-color-picker/
-│   │   │       ├── honeycomb-color-picker.css
-│   │   │       └── index.tsx
+│   │   │       ├── HoneycombColorPicker.css
+│   │   │       ├── HoneycombColorPicker.test.tsx
+│   │   │       └── HoneycombColorPicker.tsx
 │   │   └── ui/
-│   │       └── button/
-│   │           └── index.tsx
+│   │       └── button.tsx
 │   ├── lib/
 │   ├── services/          # Typed HTTP clients, HATEOAS helpers, and Query keys
 │   │   ├── counters.ts
 │   │   └── hateoas.ts
 │   ├── tests/
-│   │   ├── components/    # Tests mirror the components/ hierarchy
-│   │   │   ├── app/
-│   │   │   │   └── index.test.tsx
-│   │   │   └── counters/
-│   │   │       ├── counter-card/
-│   │   │       │   └── index.test.tsx
-│   │   │       └── honeycomb-color-picker/
-│   │   │           └── index.test.tsx
 │   │   └── services/
 │   │       ├── counters.test.ts
 │   │       └── hateoas.test.ts
@@ -395,19 +392,23 @@ and router under a dedicated package. Backend tests live under `tests/` and are
 organized around the exposed API behavior.
 
 The frontend keeps transport code in `services/`, feature UI in `components/`, and
-shared shadcn/ui primitives in `components/ui/`. Every component has its own
-subdirectory and is exported from `index.tsx`, which keeps imports concise while
-leaving related CSS and support files together. `components/app/index.tsx` composes feature
-components and TanStack Query state, while `main.tsx` initializes the browser
-entry point. The frontend manifest, lockfile, HTML entry point, Vite, TypeScript,
-ESLint, and shadcn configuration are colocated under `frontend/`. Unit and
-application tests belong in `frontend/tests/components/` and mirror the source
-component hierarchy, including `index.test.tsx` filenames. Service tests live
-under `frontend/tests/services/` and verify HTTP request contracts and errors.
-Use `@/` imports for modules beneath `frontend/`. Keep component-specific CSS in a named file beside the
-component and import it there. Reserve `index.css` for Tailwind imports, shared
-theme tokens, and global base styles; utility-only components do not need a
-separate stylesheet.
+shared shadcn/ui primitives in `components/ui/`. To make the codebase easier to
+navigate, every non-`ui/` component lives in its own dedicated subdirectory with
+explicit PascalCase filenames (`<ComponentName>.tsx`, optional
+`<ComponentName>.css`, colocated `<ComponentName>.test.tsx`, and any
+component-specific assets) with no barrel `index.tsx` files. Primitives under
+`components/ui/` keep the shadcn CLI's native flat layout (such as
+`components/ui/button.tsx`) so `pnpm dlx shadcn add` works without manual moves
+and `@/components/ui/<name>` imports remain valid. `components/app/App.tsx`
+composes feature components and TanStack Query state, while `main.tsx`
+initializes the browser entry point. The frontend manifest, lockfile, HTML entry
+point, Vite, TypeScript, ESLint, and shadcn configuration are colocated under
+`frontend/`. Service tests live under `frontend/tests/services/` and verify HTTP
+request contracts and errors. Use `@/` imports for modules beneath `frontend/`.
+Keep component-specific CSS in `<ComponentName>.css` beside the component and
+import it there. Reserve `index.css` for Tailwind imports, shared theme tokens,
+and global base styles; utility-only components do not need a separate
+stylesheet.
 
 Python project metadata remains at the repository root as `pyproject.toml`,
 `uv.lock`, and `.python-version`. Keeping uv and IDE discovery at the standard

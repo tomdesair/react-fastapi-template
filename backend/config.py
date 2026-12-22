@@ -1,6 +1,8 @@
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+API_V1_PREFIX = "/api/v1"
+
 
 class Settings(BaseSettings):
     # A relative SQLite URL keeps a freshly cloned template runnable without
